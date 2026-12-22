@@ -1,0 +1,7 @@
+inner 2
+innermost 20
+inner again 3
+outer 1
+loop 100
+loop 101
+after loop 7 1

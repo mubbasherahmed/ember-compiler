@@ -1,0 +1,75 @@
+(* ===================================================================== *)
+(*  Ember grammar (ISO/IEC 14977 EBNF)                                   *)
+(*  { x } = zero or more,  [ x ] = optional,  ( a | b ) = choice         *)
+(* ===================================================================== *)
+
+(* ---------------------------------------------------------- programs *)
+program        = { function } ;
+
+function       = "fn" IDENT "(" [ param_list ] ")" [ "->" type ] block ;
+param_list     = param { "," param } ;
+param          = IDENT ":" type ;
+
+type           = "int" | "bool" | "string"
+               | "[" type ";" INT_LIT "]" ;              (* fixed-size array *)
+
+(* --------------------------------------------------------- statements *)
+block          = "{" { statement } "}" ;
+
+statement      = let_stmt
+               | assign_stmt
+               | expr_stmt
+               | if_stmt
+               | while_stmt
+               | for_stmt
+               | return_stmt
+               | "break" ";"
+               | "continue" ";"
+               | print_stmt
+               | block ;
+
+let_stmt       = "let" IDENT ( ":" type [ "=" expression ]   (* explicit type *)
+                             | "=" expression ) ";" ;      (* inferred type *)
+assign_stmt    = lvalue assign_op expression ";" ;
+lvalue         = IDENT | IDENT "[" expression "]" ;
+assign_op      = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
+expr_stmt      = call ";" ;
+if_stmt        = "if" expression block [ "else" ( if_stmt | block ) ] ;
+while_stmt     = "while" expression block ;
+for_stmt       = "for" IDENT "in" expression ".." expression block ;
+return_stmt    = "return" [ expression ] ";" ;
+print_stmt     = "print" "(" [ arg_list ] ")" ";" ;
+
+(* -------------------------------------------------------- expressions *)
+(* Listed from lowest to highest precedence; all binary operators are   *)
+(* left-associative. The parser implements this with precedence climbing.*)
+expression     = or_expr ;
+or_expr        = and_expr   { "||" and_expr } ;
+and_expr       = eq_expr    { "&&" eq_expr } ;
+eq_expr        = rel_expr   { ( "==" | "!=" ) rel_expr } ;
+rel_expr       = add_expr   { ( "<" | "<=" | ">" | ">=" ) add_expr } ;
+add_expr       = mul_expr   { ( "+" | "-" ) mul_expr } ;
+mul_expr       = unary      { ( "*" | "/" | "%" ) unary } ;
+unary          = ( "-" | "!" ) unary | postfix ;
+postfix        = primary { "[" expression "]" } ;
+primary        = INT_LIT | STRING_LIT | "true" | "false"
+               | call
+               | IDENT
+               | "(" expression ")"
+               | "[" expression { "," expression } [ "," ] "]"   (* array literal  *)
+               | "[" expression ";" INT_LIT "]" ;                 (* repeat literal *)
+call           = IDENT "(" [ arg_list ] ")" ;
+arg_list       = expression { "," expression } ;
+
+(* ------------------------------------------------------ lexical rules *)
+IDENT          = ( letter | "_" ) { letter | digit | "_" } ;  (* not a keyword *)
+INT_LIT        = digit { digit | "_" } ;                       (* < 2^63 *)
+STRING_LIT     = '"' { char | escape } '"' ;
+escape         = "\" ( "n" | "t" | "r" | "0" | "\" | '"' ) ;
+letter         = "a" .. "z" | "A" .. "Z" ;
+digit          = "0" .. "9" ;
+comment        = "//" { any char except newline }
+               | "/*" { any char } "*/" ;
+keywords       = "fn" | "let" | "if" | "else" | "while" | "for" | "in"
+               | "return" | "break" | "continue" | "print"
+               | "true" | "false" | "int" | "bool" | "string" ;

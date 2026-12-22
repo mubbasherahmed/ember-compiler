@@ -1,0 +1,12 @@
+false true false
+true true false false true false
+true true
+eval a
+false
+eval c
+true
+eval e
+eval f
+eval g
+true
+true
